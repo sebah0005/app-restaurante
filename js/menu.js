@@ -1,4 +1,4 @@
-/* El menú. Para cambiar un plato basta con editar su línea.
+/* El menú de Casa Nueve. Los otros prototipos están en prototipos.js. Para cambiar un plato basta con editar su línea.
    La foto de cada producto está en img/<id>.webp
    [id, nombre, precio, descripción] */
 (() => {
@@ -89,12 +89,6 @@
     postres: [['Bola de helado', 1.25]],
   };
 
-  const productos = [], categorias = [];
-  for (const [id, [nombre, lista]] of Object.entries(M)) {
-    categorias.push({ id, nombre });
-    for (const [pid, n, precio, desc] of lista) productos.push({ id: pid, nombre: n, precio, desc, cat: id });
-  }
-
   /* Combos. items: [id del producto, cantidad]. El ahorro se calcula solo. */
   const combos = [
     { id: 'combo-clasico', nombre: 'Combo clásico', para: 'Para una persona', precio: 10.95, items: [['clasica', 1], ['papas', 1], ['te-limon', 1]], desc: 'El almuerzo de siempre: hamburguesa, papas y té frío.' },
@@ -107,12 +101,24 @@
     { id: 'combo-dulce', nombre: 'Tarde dulce', para: 'Para dos personas', precio: 14.95, items: [['brownie', 1], ['donas', 1], ['cafe-frio', 2]], desc: 'Brownie con helado, donas y dos cafés fríos.' },
   ];
 
-  window.MENU = {
-    categorias, productos, extras, combos,
-    populares: ['triple', 'pepperoni', 'pollo-frito', 'bowl-salmon', 'tacos', 'lomo-papas', 'brownie'],
+  /* Convierte las listas de arriba en el menú que usa la app */
+  window.armarMenu = (M, extras, combos, populares) => {
+    const productos = [], categorias = [];
+    for (const [id, [nombre, lista]] of Object.entries(M)) {
+      categorias.push({ id, nombre });
+      for (const [pid, n, precio, desc] of lista) productos.push({ id: pid, nombre: n, precio, desc, cat: id });
+    }
+    for (const c of combos) {
+      c.aparte = c.items.reduce((s, [id, n]) => s + productos.find(p => p.id === id).precio * n, 0);
+      if (c.aparte <= c.precio) console.warn('Combo sin ahorro:', c.id);
+    }
+    return { categorias, productos, extras, combos, populares };
   };
-  for (const c of combos) {
-    c.aparte = c.items.reduce((s, [id, n]) => s + productos.find(p => p.id === id).precio * n, 0);
-    if (c.aparte <= c.precio) console.warn('Combo sin ahorro:', c.id);
-  }
+
+  /* Cada prototipo es un restaurante con su diseño (forma), color y menú */
+  window.PROTOS = [{
+    id: 'casa', forma: 'casa', tipo: 'Restaurante variado', nombre: CONFIG.nombre, tema: CONFIG.tema, premios: CONFIG.premios,
+    hero: 'triple', lema: '¿Qué se te antoja hoy?', buscar: 'Busca pizza, tacos, postres...',
+    menu: armarMenu(M, extras, combos, ['triple', 'pepperoni', 'pollo-frito', 'bowl-salmon', 'tacos', 'lomo-papas', 'brownie']),
+  }];
 })();

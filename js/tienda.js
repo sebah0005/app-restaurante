@@ -2,30 +2,50 @@
 (() => {
   const CLAVE = 'demo-restaurante-1';
   const LETRAS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const base = () => ({ cuentas: {}, sesion: null, carrito: [], usados: [], ajustes: {}, entrega: { modo: 'recoger', direccion: '', nombre: '' } });
+  const base = () => ({ cuentas: {}, sesion: null, proto: 'casa', carritos: {}, usados: [], ajustes: {}, porProto: {}, entrega: { modo: 'recoger', direccion: '', nombre: '' } });
+  /* Cada prototipo tiene su carrito; d.carrito es siempre el del prototipo abierto */
+  const listo = x => Object.defineProperty(x, 'carrito', { get: () => (x.carritos[x.proto] ??= []), set: v => { x.carritos[x.proto] = v; } });
   let d = base();
-  try { d = { ...base(), ...JSON.parse(localStorage.getItem(CLAVE) || '{}') }; } catch { /* sin almacenamiento: funciona en memoria */ }
+  try {
+    const { carrito, ...g } = JSON.parse(localStorage.getItem(CLAVE) || '{}');
+    d = { ...base(), ...g };
+    if (carrito) d.carritos.casa = carrito; // datos guardados antes de tener prototipos
+    for (const k of ['nombre', 'tema']) if (k in d.ajustes) { (d.porProto.casa ??= {})[k] = d.ajustes[k]; delete d.ajustes[k]; }
+  } catch { /* sin almacenamiento: funciona en memoria */ }
+  listo(d);
+  const pedido = new URLSearchParams(location.search).get('p'); // enlace directo a un prototipo: ?p=cafe
+  if (PROTOS.some(p => p.id === pedido)) { d.proto = pedido; history.replaceState(null, '', location.pathname + location.hash); }
+
+  const proto = () => PROTOS.find(p => p.id === d.proto) || PROTOS[0];
+  d.proto = proto().id; window.MENU = proto().menu;
 
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch { /* igual */ } };
   const azar = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETRAS[x % 32]).join('');
   const cent = n => Math.round(n * 100);
 
-  const cfg = () => ({ ...CONFIG, ...d.ajustes });
-  const cuenta = () => d.cuentas[d.sesion] || null;
+  const cfg = (p = proto()) => ({ ...CONFIG, nombre: p.nombre, tema: p.tema, premios: p.premios, ...d.ajustes, ...d.porProto[p.id] });
+  const llave = () => (d.proto === 'casa' ? d.sesion : `${d.proto}/${d.sesion}`); // puntos aparte en cada restaurante
+  const cuenta = () => (d.sesion && Object.hasOwn(d.cuentas, llave()) ? d.cuentas[llave()] : null);
 
   /* --- Cuenta --- */
   function entrar(correo) {
     correo = correo.trim().toLowerCase();
-    const nueva = !Object.hasOwn(d.cuentas, correo);
+    d.sesion = correo;
+    const nueva = !Object.hasOwn(d.cuentas, llave());
     if (nueva) {
-      d.cuentas[correo] = { correo, puntos: 0, historial: [], pedidos: [], cupones: [], favoritos: [] };
+      const c = d.cuentas[llave()] = { correo, puntos: 0, historial: [], pedidos: [], cupones: [], favoritos: [] };
       const b = cfg().puntosBienvenida;
-      if (b > 0) mover(d.cuentas[correo], b, 'Regalo de bienvenida');
+      if (b > 0) mover(c, b, 'Regalo de bienvenida');
     }
-    d.sesion = correo; guardar();
+    guardar();
     return nueva;
   }
-  const salir = () => { d.sesion = null; d.carrito = []; guardar(); };
+  function usar(id) {
+    d.proto = id; d.proto = proto().id; window.MENU = proto().menu; limpiar();
+    if (d.sesion) entrar(d.sesion);
+    guardar();
+  }
+  const salir = () => { d.sesion = null; d.carritos = {}; guardar(); };
   const mover = (c, pts, detalle, monto = 0) => {
     c.puntos += pts;
     c.historial.unshift({ pts, detalle, monto, fecha: Date.now() });
@@ -43,7 +63,9 @@
     const p = articulo(l.id);
     return (cent(p.precio) + l.extras.reduce((s, e) => s + cent(extrasDe(p).find(x => x[0] === e)?.[1] || 0), 0)) * l.n;
   };
-  d.carrito = d.carrito.filter(l => articulo(l.id));
+  const limpiar = () => { d.carrito = d.carrito.filter(l => articulo(l.id)); };
+  limpiar();
+  if (d.sesion && !cuenta()) entrar(d.sesion);
   function agregar(id, n = 1, extras = [], nota = '') {
     const k = [id, ...[...extras].sort(), nota.trim()].join('|');
     const l = d.carrito.find(x => x.k === k);
@@ -140,7 +162,8 @@
   window.T = {
     get d() { return d; }, guardar, azar, cent, cfg, cuenta, entrar, salir, favorito, articulo, extrasDe, precioLinea, agregar, cantidad,
     subtotal, envio, unidades, puntosPor, crearCodigo, leerCodigo, reclamar, cuponesActivos, textoPedido, enlace, crearPedido, canjear,
-    ajustar(x) { Object.assign(d.ajustes, x); guardar(); },
-    reiniciar() { d = base(); guardar(); },
+    proto, usar,
+    ajustar(x) { for (const k in x) (k === 'nombre' || k === 'tema' ? (d.porProto[d.proto] ??= {}) : d.ajustes)[k] = x[k]; guardar(); },
+    reiniciar() { d = listo(base()); window.MENU = proto().menu; guardar(); },
   };
 })();

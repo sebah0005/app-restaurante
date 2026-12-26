@@ -34,7 +34,7 @@
   const V = {};
 
   V.entrar = () => `<div class="entrada en-marca">
-    <div class="entrada-foto"><b>${esc(T.cfg().nombre)}</b>${img('triple', '', 'fetchpriority="high"')}</div>
+    <div class="entrada-foto"><b>${esc(T.cfg().nombre)}</b>${img(T.proto().hero, '', 'fetchpriority="high"')}</div>
     <form class="entrada-hoja" data-f="entrar" novalidate>
       <h1 tabindex="-1">Entra con tu correo</h1>
       <p>¿Primera vez? Creamos tu cuenta al momento, sin contraseña.</p>
@@ -45,14 +45,24 @@
       <a class="enlace" href="#caja">Soy el restaurante: abrir la caja</a>
     </form></div>`;
 
-  V.productos = () => `<header class="cab en-marca">
-      <div class="cab-fila"><strong>${esc(T.cfg().nombre)}</strong>
-        <a class="pts num" href="#cuenta" aria-label="Tienes ${miles(T.cuenta().puntos)} puntos. Ver mi cuenta">${icono('estrella')}${miles(T.cuenta().puntos)}</a>
-        <a class="redondo velo" href="#escanear" aria-label="Escanear QR para sumar puntos">${icono('qr')}</a></div>
-      <h1 tabindex="-1">¿Qué se te antoja hoy?</h1></header>
-    <div class="busca">${icono('buscar')}<input id="busca" type="search" placeholder="Busca pizza, tacos, postres..." aria-label="Buscar en el menú" value="${esc(ui.busca)}" autocomplete="off"></div>
-    <div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', nombre: 'Todo' }, ...MENU.categorias].map(c => `<button data-a="cat" data-cat="${c.id}" aria-pressed="${ui.cat === c.id}">${c.nombre}</button>`).join('')}</div>
-    <div id="lista">${lista()}</div>`;
+  /* La portada usa siempre las mismas piezas; cada diseño las ordena a su manera */
+  V.productos = () => {
+    const p = T.proto(), pts = miles(T.cuenta().puntos);
+    const fila = `<div class="cab-fila"><strong>${esc(T.cfg().nombre)}</strong>
+        <a class="pts num" href="#cuenta" aria-label="Tienes ${pts} puntos. Ver mi cuenta">${icono('estrella')}${pts}</a>
+        <a class="redondo velo" href="#escanear" aria-label="Escanear QR para sumar puntos">${icono('qr')}</a></div>`;
+    const h1 = `<h1 tabindex="-1">${p.lema}</h1>`;
+    const busca = `<div class="busca">${icono('buscar')}<input id="busca" type="search" placeholder="${p.buscar}" aria-label="Buscar en el menú" value="${esc(ui.busca)}" autocomplete="off"></div>`;
+    const chips = `<div class="chips" role="group" aria-label="Categorías">${[{ id: 'todo', nombre: 'Todo' }, ...MENU.categorias].map(c => `<button data-a="cat" data-cat="${c.id}" aria-pressed="${ui.cat === c.id}">${p.iconos ? icono(p.iconos[c.id] || 'productos') : ''}${c.nombre}</button>`).join('')}</div>`;
+    const cab = (x, c = 'en-marca') => `<header class="cab inicio ${c}">${x}</header>`;
+    const orden = {
+      casa: () => cab(fila + h1) + busca + chips,
+      cuenco: () => cab(fila, '') + chips + h1 + busca,
+      cafe: () => cab(fila + h1, '') + busca + chips,
+      brasa: () => cab(fila + h1) + busca + chips,
+    };
+    return `${orden[p.forma]()}<div id="lista">${lista()}</div>`;
+  };
 
   const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function lista() {
@@ -61,18 +71,18 @@
       const nomCat = Object.fromEntries(MENU.categorias.map(c => [c.id, c.nombre]));
       const r = MENU.productos.filter(p => q.split(/\s+/).every(w => llano(`${p.nombre} ${p.desc} ${nomCat[p.cat]}`).includes(w.length > 4 ? w.replace(/s$/, '') : w)));
       return r.length ? titulo(r.length === 1 ? '1 resultado' : `${r.length} resultados`) + `<ul class="rejilla">${r.map(p => tarjeta(p)).join('')}</ul>`
-        : `<div class="vacio">${img('papas')}<h2>No encontramos “${esc(ui.busca.trim())}”</h2><p>Prueba con otra palabra o mira todo el menú.</p><button class="boton tinte" data-a="limpiar">Ver todo el menú</button></div>`;
+        : `<div class="vacio">${img(T.proto().hero)}<h2>No encontramos “${esc(ui.busca.trim())}”</h2><p>Prueba con otra palabra o mira todo el menú.</p><button class="boton tinte" data-a="limpiar">Ver todo el menú</button></div>`;
     }
     if (ui.cat !== 'todo') {
       const c = MENU.categorias.find(x => x.id === ui.cat);
       return titulo(c.nombre) + `<ul class="rejilla">${MENU.productos.filter(p => p.cat === c.id).map(p => tarjeta(p)).join('')}</ul>`;
     }
     return titulo('Los más pedidos') + `<ul class="fila alta">${MENU.populares.map(id => tarjeta(T.articulo(id), true)).join('')}</ul>` +
-      MENU.categorias.map(c => titulo(c.nombre, c.id) + `<ul class="fila">${MENU.productos.filter(p => p.cat === c.id).map(p => tarjeta(p)).join('')}</ul>`).join('');
+      MENU.categorias.map(c => titulo(c.nombre, c.id) + `<ul class="fila">${MENU.productos.filter(p => p.cat === c.id).slice(0, T.proto().porSeccion).map(p => tarjeta(p)).join('')}</ul>`).join('');
   }
 
   const contenido = c => c.items.map(([id, n]) => `${n > 1 ? n + ' ' : ''}${T.articulo(id).nombre}`).join(', ');
-  V.promociones = () => `<header class="cab baja en-marca"><h1 tabindex="-1">Combos que rinden más</h1><p>Pide todo junto y paga menos que por separado.</p></header>
+  V.promociones = () => `<header class="cab baja en-marca"><h1 tabindex="-1">${T.proto().lemaCombos || 'Combos que rinden más'}</h1><p>Pide todo junto y paga menos que por separado.</p></header>
     <div class="combos">${MENU.combos.map(c => `<article class="combo"><a href="#producto-${c.id}">${fotosCombo(c)}
       <div class="combo-txt"><h2>${c.nombre}</h2><p>${c.para}: ${contenido(c)}.</p></div></a>
       <div class="combo-pie num"><div><b>${precio(c.precio)}</b><s><span class="oculto">Por separado </span>${precio(c.aparte)}</s><small>Ahorras ${precio(c.aparte - c.precio)}</small></div>
@@ -87,7 +97,7 @@
     <div class="det"><div class="det-nom"><h1 tabindex="-1">${p.nombre}</h1><b class="num">${precio(p.precio)}</b></div>
       <p>${p.desc}</p>${aNota(`Cada $1 suma ${pts} puntos en compras desde ${corto(minimo())}`)}
       ${p.items ? `<span class="leyenda">Qué trae</span><ul class="lista">${p.items.map(([i, n]) => `<li>${img(i)}<span class="crece">${T.articulo(i).nombre}</span><b class="num">${n}</b></li>`).join('')}</ul>` : ''}
-      ${ex.length ? `<span class="leyenda">¿Le agregamos algo?</span><div class="lista">${ex.map(([n, $$]) => `<label class="extra"><input type="checkbox" data-extra="${n}" ${ui.extras.includes(n) ? 'checked' : ''}><i>${icono('listo')}</i><span class="crece">${n}</span><span class="num">+${precio($$)}</span></label>`).join('')}</div>` : ''}
+      ${ex.length ? `<span class="leyenda">¿Le agregamos algo?</span><div class="lista">${ex.map(([n, $$]) => `<label class="extra"><input type="checkbox" data-extra="${n}" ${ui.extras.includes(n) ? 'checked' : ''}><i>${icono('listo')}</i><span class="crece">${n}</span><span class="num">${$$ ? '+' + precio($$) : 'Sin costo'}</span></label>`).join('')}</div>` : ''}
       <label class="campo"><span class="leyenda">Nota para la cocina</span><textarea id="nota" maxlength="120" placeholder="Por ejemplo: sin cebolla">${esc(ui.nota)}</textarea></label></div>`;
   };
   const pieProducto = id => `<div class="pie">${pasos(ui.cant, 'cant')}<button class="boton" data-a="agregar" data-id="${id}"><span>Agregar</span><span class="num">${dinero(unitario(T.articulo(id)) * ui.cant)}</span></button></div>`;
@@ -96,7 +106,7 @@
   const cuponesPedido = () => T.cuponesActivos().filter(c => !ui.sinCupon.includes(c.codigo));
   V.carrito = () => {
     const { carrito, entrega: e } = T.d;
-    if (!carrito.length) return tope('Tu pedido') + `<div class="vacio">${img('burrito')}<h2>Todavía no hay nada aquí</h2><p>Agrega platos del menú y mándalos por WhatsApp.</p><a class="boton" href="#productos">Ver el menú</a></div>`;
+    if (!carrito.length) return tope('Tu pedido') + `<div class="vacio">${img(T.proto().hero)}<h2>Todavía no hay nada aquí</h2><p>Agrega platos del menú y mándalos por WhatsApp.</p><a class="boton" href="#productos">Ver el menú</a></div>`;
     const sub = T.subtotal(), pts = T.puntosPor(sub), cup = T.cuponesActivos();
     return tope('Tu pedido') + `<div class="sub con-pie">
       <ul class="lista">${carrito.map(l => { const p = T.articulo(l.id); return `<li class="linea-ped">${img(p.items ? p.items[0][0] : p.id)}<div class="crece"><strong>${p.nombre}</strong>${[...l.extras, l.nota].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}<b class="num">${dinero(T.precioLinea(l))}</b></div>${pasos(l.n, 'linea', l.k)}</li>`; }).join('')}</ul>
@@ -124,6 +134,10 @@
   };
 
   /* ---------- Cuenta ---------- */
+  const selector = () => `<section class="protos-sec">${titulo('Prototipos')}<p class="nota cuerpo">Toca uno y toda la app cambia de diseño, menú y fotos.</p>
+    <ul class="fila protos">${PROTOS.map(p => { const c = T.cfg(p), si = p.id === T.proto().id; return `<li><button class="proto" data-a="proto" data-id="${p.id}" aria-pressed="${si}">
+      <span class="mini" data-tema="${c.tema}" data-mini="${p.forma}" aria-hidden="true"><b>${esc(c.nombre)}</b>${img(p.hero)}<i></i><i></i></span>
+      <strong>${esc(c.nombre)}</strong><small>${si ? 'Lo estás viendo' : p.tipo}</small></button></li>`; }).join('')}</ul></section>`;
   V.cuenta = () => {
     const c = T.cuenta(), premios = [...T.cfg().premios].sort((a, b) => a.puntos - b.puntos);
     const meta = premios.find(p => p.puntos > c.puntos), pend = c.pedidos.filter(p => !p.listo && p.pts), cup = T.cuponesActivos();
@@ -135,6 +149,7 @@
       ${pend.length ? `<section class="bloque cuerpo"><h2>Puntos por sumar</h2><ul class="lista">${pend.map(p => `<li><a href="#pedido-${p.codigo}" class="crece"><strong>Pedido ${p.codigo}</strong><small>Escanea el QR que llega con tu pedido</small></a><b class="num">+${miles(p.pts)}</b></li>`).join('')}</ul></section>` : ''}
       ${cup.length ? `<section class="bloque cuerpo"><h2>Tus cupones</h2><div class="lista">${cup.map(x => `<button data-a="cupon" data-c="${x.codigo}">${img(x.producto)}<span class="crece"><strong>${T.articulo(x.producto).nombre} gratis</strong><small>Muéstralo en caja o úsalo en tu próximo pedido</small></span>${icono('sigue')}</button>`).join('')}</div></section>` : ''}
       ${titulo('Cambia tus puntos')}<ul class="fila">${premios.map(p => { const a = T.articulo(p.producto), si = c.puntos >= p.puntos; return `<li class="premio">${img(a.id)}<h3>${a.nombre}</h3><span class="num">${miles(p.puntos)} puntos</span><button class="boton chico" data-a="canjear" data-id="${a.id}" ${si ? '' : 'disabled'} aria-label="Canjear ${a.nombre}">${si ? 'Canjear' : `Faltan ${miles(p.puntos - c.puntos)}`}</button></li>`; }).join('')}</ul>
+      ${selector()}
       <section class="bloque cuerpo" style="margin-top:12px"><h2>Movimientos</h2>${c.historial.length ? `<ul class="lista hist">${c.historial.slice(0, 8).map(h => `<li><span class="crece">${esc(h.detalle)}<small class="num">${fecha(h.fecha)}${h.monto ? `, ${dinero(h.monto)}` : ''}</small></span><b class="${h.pts > 0 ? 'gano' : ''}">${h.pts > 0 ? '+' : '−'}${miles(Math.abs(h.pts))}</b></li>`).join('')}</ul>` : `<p class="nota">Aquí verás los puntos que sumas y los que cambias.</p>`}</section>
       ${favs.length ? titulo('Tus favoritos').replace('class="titulo"', 'class="titulo" style="margin-top:28px"') + `<ul class="fila">${favs.map(p => p.items ? `<li class="premio">${img(p.items[0][0])}<h3>${p.nombre}</h3><span class="num">${precio(p.precio)}</span><a class="boton chico" href="#producto-${p.id}">Ver combo</a></li>` : tarjeta(p)).join('')}</ul>` : ''}
       <section class="bloque cuerpo"><h2>Para el restaurante</h2><div class="lista">
@@ -192,7 +207,7 @@
     apagar(); navigator.vibrate?.([40, 60, 90]); celebrar(r); return true;
   }
   function celebrar(r) {
-    const foto = r.pedido ? 'burrito' : 'doble-queso';
+    const foto = T.proto().hero;
     logro.innerHTML = `<div class="en-marca">${img(foto, '', '')}<b class="num" aria-hidden="true">+${quieto ? miles(r.pts) : 0}</b><h2><span class="oculto">${miles(r.pts)} </span>puntos sumados</h2>
       <p>Por tu compra de ${dinero(r.centavos)}. Ahora tienes ${miles(T.cuenta().puntos)} puntos.</p>
       <button class="boton claro" data-a="logro" data-ir="cuenta">Ver mis premios</button><button class="boton" data-a="logro" data-ir="productos">Volver al menú</button></div>`;
@@ -222,9 +237,9 @@
   };
 
   /* ---------- Personalizar ---------- */
-  V.demo = () => { const c = T.cfg(); return tope('Personalizar la demo', 'cuenta') + `<div class="sub"><p class="nota" style="margin-bottom:18px">Ponle el nombre y el color del restaurante antes de mostrarla.</p>
+  V.demo = () => { const c = T.cfg(); return tope('Personalizar la demo', 'cuenta') + `<div class="sub"><p class="nota" style="margin-bottom:18px">Ponle el nombre y el color del restaurante a este prototipo antes de mostrarlo.</p>
       <label class="campo"><span>Nombre del restaurante</span><input id="a-nombre" maxlength="28" value="${esc(c.nombre)}"></label>
-      <span class="leyenda" style="display:block;margin-bottom:10px">Color</span><div class="colores" style="margin-bottom:22px">${['rojo', 'azul', 'verde', 'naranja', 'carbon'].map(t => `<button data-a="tema" data-t="${t}" data-tema="${t}" aria-pressed="${c.tema === t}" aria-label="${t === 'carbon' ? 'carbón' : t}">${icono('listo')}</button>`).join('')}</div>
+      <span class="leyenda" style="display:block;margin-bottom:10px">Color</span><div class="colores" style="margin-bottom:22px">${['rojo', 'azul', 'pizarra', 'verde', 'naranja', 'carbon'].map(t => `<button data-a="tema" data-t="${t}" data-tema="${t}" aria-pressed="${c.tema === t}" aria-label="${t === 'carbon' ? 'carbón' : t}">${icono('listo')}</button>`).join('')}</div>
       <label class="campo"><span>WhatsApp del restaurante</span><input id="a-whatsapp" inputmode="tel" placeholder="50760000000" value="${esc(c.whatsapp)}"><small>Con código de país. Si lo dejas vacío, WhatsApp pregunta a quién enviarlo.</small></label>
       <div class="par"><label class="campo"><span>Compra mínima ($)</span><input id="a-compraMinima" inputmode="decimal" value="${esc(c.compraMinima)}"></label><label class="campo"><span>Puntos por $1</span><input id="a-puntosPorDolar" inputmode="numeric" value="${esc(c.puntosPorDolar)}"></label></div>
       <p class="nota" id="a-estado" role="status">Los cambios se guardan solos.</p>
@@ -250,7 +265,7 @@
       <nav class="nav" aria-label="Secciones">${[['productos', 'Productos'], ['promociones', 'Promociones'], ['cuenta', 'Cuenta']].map(([k, t]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ''}>${icono(k)}${t}</a>`).join('')}</nav>` : '');
   }
   function marca() {
-    const c = T.cfg(); document.documentElement.dataset.tema = c.tema;
+    const c = T.cfg(); Object.assign(document.documentElement.dataset, { tema: c.tema, forma: T.proto().forma });
     $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim();
   }
   /* Repinta la pantalla actual sin perder el scroll ni el foco */
@@ -305,7 +320,7 @@
       ui.cat = b.dataset.cat; ui.busca = ''; $('#busca').value = '';
       document.querySelectorAll('.chips button').forEach(x => { const si = x.dataset.cat === ui.cat; x.setAttribute('aria-pressed', si); if (si) $('.chips').scrollTo({ left: x.offsetLeft - 60, behavior: quieto ? 'auto' : 'smooth' }); });
       $('#lista').innerHTML = lista();
-      const y = $('.busca').offsetTop + 40; if (vista.scrollTop > y) vista.scrollTop = y;
+      const y = $('#lista').offsetTop - $('.chips').offsetHeight; if (vista.scrollTop > y) vista.scrollTop = y;
     },
     limpiar: () => { ui.busca = ''; ui.cat = 'todo'; repintar(); $('#busca').focus({ preventScroll: true }); },
     cant: b => { ui.cant = Math.min(20, Math.max(1, ui.cant + +b.dataset.dif)); const d = b.dataset.dif; pie(...ruta()); $(`#pie [data-dif="${d}"]`).focus(); },
@@ -329,6 +344,11 @@
     pend: b => { const p = T.cuenta().pedidos.find(x => x.codigo === b.dataset.c); Object.assign(ui.caja, { pedido: p.codigo, total: (p.centavos / 100).toFixed(2) }); ui.caja.codigo = T.crearCodigo(p.centavos, p.codigo); repintar(); vista.scrollTop = 0; },
     'otro-cobro': () => { Object.assign(ui.caja, { codigo: '', total: '', pedido: '' }); repintar(); vista.scrollTop = 0; },
     'usar-aqui': () => { const r = T.reclamar(ui.caja.codigo); r.error ? avisar(r.error) : celebrar(r); },
+    proto: b => {
+      if (b.dataset.id === T.proto().id) return ir('productos');
+      T.usar(b.dataset.id); Object.assign(ui, { cat: 'todo', busca: '', scroll: {}, sinCupon: [], codigoPedido: T.azar(4) }); pila = [];
+      marca(); actual = ''; ir('productos'); avisar(`Ahora ves ${T.cfg().nombre}`);
+    },
     tema: b => { T.ajustar({ tema: b.dataset.t }); marca(); repintar(); },
     reiniciar: () => abrirHoja(`<h2>¿Empezar de cero?</h2><p>Se borran las cuentas, los puntos, los pedidos y los ajustes guardados en este teléfono.</p><div class="botones"><button class="boton" data-a="reiniciar-si">Borrar y empezar</button><button class="boton tinte" data-a="cerrar">Cancelar</button></div>`),
     'reiniciar-si': () => { cerrarHoja(); T.reiniciar(); marca(); A.salir(); },

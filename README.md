@@ -4,18 +4,30 @@ Demostración de una app móvil para restaurantes. Se entra con un correo, se ve
 
 ## Qué incluye
 
-- **Productos:** 53 platos en 10 categorías, con buscador, favoritos, extras y notas.
-- **Promociones:** 8 combos con el ahorro calculado.
+- **Productos:** menú por categorías, con buscador, favoritos, extras y notas.
+- **Promociones:** combos con el ahorro calculado.
 - **Cuenta:** puntos, premios, cupones y movimientos.
 - **Escáner:** lee el QR con la cámara, desde una foto o escribiendo el código.
 - **Caja:** pantalla del restaurante para crear el QR de cada compra.
+
+## Prototipos
+
+Se cambia de uno a otro en **Cuenta > Prototipos**. Cada uno tiene su diseño, menú, combos, premios, carrito y puntos.
+
+| Prototipo | Tipo | Enlace directo |
+| --- | --- | --- |
+| Casa Nueve | Restaurante variado | `?p=casa` |
+| Nami | Cocina asiática | `?p=nami` |
+| Café Bruma | Cafetería | `?p=cafe` |
+| Leña 12 | Parrilla | `?p=lena` |
 
 ## Personalizarla
 
 | Qué | Dónde |
 | --- | --- |
-| Nombre, color, WhatsApp, reglas de puntos y premios | `js/config.js` |
-| Platos, precios, extras y combos | `js/menu.js` |
+| Nombre y color de Casa Nueve, WhatsApp, reglas de puntos | `js/config.js` |
+| Platos, precios, extras y combos de Casa Nueve | `js/menu.js` |
+| Los otros tres prototipos | `js/prototipos.js` |
 | Fotos | `img/<id del plato>.webp` |
 
 ## Abrirla en la computadora
@@ -35,5 +47,5 @@ Las cuentas, los puntos y los pedidos se guardan solo en cada teléfono, y el co
 ## Créditos
 
 - Fotos: [Unsplash](https://unsplash.com/license), recortadas.
-- Tipografía: [Albert Sans](https://fonts.google.com/specimen/Albert+Sans) (OFL).
+- Tipografías: Albert Sans, Zen Maru Gothic, Urbanist y Sofia Sans Extra Condensed, de Google Fonts (OFL).
 - QR: [jsQR](https://github.com/cozmo/jsQR) (Apache 2.0) y [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
