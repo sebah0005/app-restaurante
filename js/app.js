@@ -279,6 +279,8 @@
     if (!document.startViewTransition || quieto || document.hidden || !actual) return pintar();
     if (elegido && v === 'producto') elegido.style.viewTransitionName = 'plato';
     const t = document.startViewTransition(() => { if (elegido) elegido.style.viewTransitionName = ''; pintar(); });
+    const seguro = setTimeout(() => t.skipTransition(), 400); // si el teléfono se traba, muestra la pantalla sin animación
+    t.updateCallbackDone.finally(() => clearTimeout(seguro)).catch(() => {});
     t.ready.catch(() => {}); t.finished.catch(() => {});
   }
   let foto = null, pideCamara = false;
