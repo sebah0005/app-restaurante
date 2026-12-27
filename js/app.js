@@ -134,7 +134,7 @@
   };
 
   /* ---------- Cuenta ---------- */
-  const selector = () => `<section class="protos-sec">${titulo('Prototipos')}<p class="nota cuerpo">Toca uno y toda la app cambia de diseño, menú y fotos.</p>
+  const selector = () => `<section class="protos-sec">${titulo('Versiones')}<p class="nota cuerpo">Toca una y toda la app cambia de diseño, menú y fotos.</p>
     <ul class="fila protos">${PROTOS.map(p => { const c = T.cfg(p), si = p.id === T.proto().id; return `<li><button class="proto" data-a="proto" data-id="${p.id}" aria-pressed="${si}">
       <span class="mini" data-tema="${c.tema}" data-mini="${p.forma}" aria-hidden="true"><b>${esc(c.nombre)}</b>${img(p.hero)}<i></i><i></i></span>
       <strong>${esc(c.nombre)}</strong><small>${si ? 'Lo estás viendo' : p.tipo}</small></button></li>`; }).join('')}</ul></section>`;
@@ -146,10 +146,10 @@
         <p style="margin-top:4px;overflow-wrap:anywhere">${esc(c.correo)}</p>
         <div class="saldo"><div><b class="num">${miles(c.puntos)}</b><span>puntos</span></div><a class="boton claro chico" href="#escanear">${icono('qr')}Escanear QR</a></div>
         ${meta ? `<div class="barra"><i style="width:${Math.max(3, Math.round(c.puntos / meta.puntos * 100))}%"></i></div><p class="meta">Te faltan ${miles(meta.puntos - c.puntos)} puntos para: ${T.articulo(meta.producto).nombre} gratis</p>` : '<p class="meta">Ya te alcanza para cualquier premio.</p>'}</header>
+      ${selector()}
       ${pend.length ? `<section class="bloque cuerpo"><h2>Puntos por sumar</h2><ul class="lista">${pend.map(p => `<li><a href="#pedido-${p.codigo}" class="crece"><strong>Pedido ${p.codigo}</strong><small>Escanea el QR que llega con tu pedido</small></a><b class="num">+${miles(p.pts)}</b></li>`).join('')}</ul></section>` : ''}
       ${cup.length ? `<section class="bloque cuerpo"><h2>Tus cupones</h2><div class="lista">${cup.map(x => `<button data-a="cupon" data-c="${x.codigo}">${img(x.producto)}<span class="crece"><strong>${T.articulo(x.producto).nombre} gratis</strong><small>Muéstralo en caja o úsalo en tu próximo pedido</small></span>${icono('sigue')}</button>`).join('')}</div></section>` : ''}
       ${titulo('Cambia tus puntos')}<ul class="fila">${premios.map(p => { const a = T.articulo(p.producto), si = c.puntos >= p.puntos; return `<li class="premio">${img(a.id)}<h3>${a.nombre}</h3><span class="num">${miles(p.puntos)} puntos</span><button class="boton chico" data-a="canjear" data-id="${a.id}" ${si ? '' : 'disabled'} aria-label="Canjear ${a.nombre}">${si ? 'Canjear' : `Faltan ${miles(p.puntos - c.puntos)}`}</button></li>`; }).join('')}</ul>
-      ${selector()}
       <section class="bloque cuerpo" style="margin-top:12px"><h2>Movimientos</h2>${c.historial.length ? `<ul class="lista hist">${c.historial.slice(0, 8).map(h => `<li><span class="crece">${esc(h.detalle)}<small class="num">${fecha(h.fecha)}${h.monto ? `, ${dinero(h.monto)}` : ''}</small></span><b class="${h.pts > 0 ? 'gano' : ''}">${h.pts > 0 ? '+' : '−'}${miles(Math.abs(h.pts))}</b></li>`).join('')}</ul>` : `<p class="nota">Aquí verás los puntos que sumas y los que cambias.</p>`}</section>
       ${favs.length ? titulo('Tus favoritos').replace('class="titulo"', 'class="titulo" style="margin-top:28px"') + `<ul class="fila">${favs.map(p => p.items ? `<li class="premio">${img(p.items[0][0])}<h3>${p.nombre}</h3><span class="num">${precio(p.precio)}</span><a class="boton chico" href="#producto-${p.id}">Ver combo</a></li>` : tarjeta(p)).join('')}</ul>` : ''}
       <section class="bloque cuerpo"><h2>Para el restaurante</h2><div class="lista">
@@ -237,7 +237,7 @@
   };
 
   /* ---------- Personalizar ---------- */
-  V.demo = () => { const c = T.cfg(); return tope('Personalizar la demo', 'cuenta') + `<div class="sub"><p class="nota" style="margin-bottom:18px">Ponle el nombre y el color del restaurante a este prototipo antes de mostrarlo.</p>
+  V.demo = () => { const c = T.cfg(); return tope('Personalizar la demo', 'cuenta') + `<div class="sub"><p class="nota" style="margin-bottom:18px">Ponle el nombre y el color del restaurante a esta versión antes de mostrarla.</p>
       <label class="campo"><span>Nombre del restaurante</span><input id="a-nombre" maxlength="28" value="${esc(c.nombre)}"></label>
       <span class="leyenda" style="display:block;margin-bottom:10px">Color</span><div class="colores" style="margin-bottom:22px">${['rojo', 'azul', 'pizarra', 'verde', 'naranja', 'carbon'].map(t => `<button data-a="tema" data-t="${t}" data-tema="${t}" aria-pressed="${c.tema === t}" aria-label="${t === 'carbon' ? 'carbón' : t}">${icono('listo')}</button>`).join('')}</div>
       <label class="campo"><span>WhatsApp del restaurante</span><input id="a-whatsapp" inputmode="tel" placeholder="50760000000" value="${esc(c.whatsapp)}"><small>Con código de país. Si lo dejas vacío, WhatsApp pregunta a quién enviarlo.</small></label>

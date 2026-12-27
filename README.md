@@ -10,11 +10,11 @@ Demostración de una app móvil para restaurantes. Se entra con un correo, se ve
 - **Escáner:** lee el QR con la cámara, desde una foto o escribiendo el código.
 - **Caja:** pantalla del restaurante para crear el QR de cada compra.
 
-## Prototipos
+## Versiones
 
-Se cambia de uno a otro en **Cuenta > Prototipos**. Cada uno tiene su diseño, menú, combos, premios, carrito y puntos.
+Se cambia de una a otra en **Cuenta > Versiones**. Cada una tiene su diseño, menú, combos, premios, carrito y puntos.
 
-| Prototipo | Tipo | Enlace directo |
+| Versión | Tipo | Enlace directo |
 | --- | --- | --- |
 | Casa Nueve | Restaurante variado | `?p=casa` |
 | Nami | Cocina asiática | `?p=nami` |
@@ -27,7 +27,7 @@ Se cambia de uno a otro en **Cuenta > Prototipos**. Cada uno tiene su diseño, m
 | --- | --- |
 | Nombre y color de Casa Nueve, WhatsApp, reglas de puntos | `js/config.js` |
 | Platos, precios, extras y combos de Casa Nueve | `js/menu.js` |
-| Los otros tres prototipos | `js/prototipos.js` |
+| Las otras tres versiones | `js/prototipos.js` |
 | Fotos | `img/<id del plato>.webp` |
 
 ## Abrirla en la computadora
