@@ -1,5 +1,5 @@
 /* Guarda la app para que abra sin internet. Al cambiar archivos, sube el número. */
-const V = 'demo-3';
+const V = 'demo-4';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

@@ -1,18 +1,24 @@
 /* Datos guardados en este teléfono: cuentas, carrito, puntos, pedidos y cupones. */
 (() => {
   const CLAVE = 'demo-restaurante-1';
-  const LETRAS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const { azar, cent, crearCodigo, leerCodigo } = Comun;
   const base = () => ({ cuentas: {}, sesion: null, proto: 'casa', carritos: {}, usados: [], ajustes: {}, porProto: {}, entrega: { modo: 'recoger', direccion: '', nombre: '' } });
   /* Cada prototipo tiene su carrito; d.carrito es siempre el del prototipo abierto */
   const listo = x => Object.defineProperty(x, 'carrito', { get: () => (x.carritos[x.proto] ??= []), set: v => { x.carritos[x.proto] = v; } });
-  let d = base();
-  try {
-    const { carrito, ...g } = JSON.parse(localStorage.getItem(CLAVE) || '{}');
-    d = { ...base(), ...g };
-    if (carrito) d.carritos.casa = carrito; // datos guardados antes de tener prototipos
-    for (const k of ['nombre', 'tema']) if (k in d.ajustes) { (d.porProto.casa ??= {})[k] = d.ajustes[k]; delete d.ajustes[k]; }
-  } catch { /* sin almacenamiento: funciona en memoria */ }
-  listo(d);
+  let d;
+  function cargar() {
+    let x = base();
+    try {
+      const { carrito, ...g } = JSON.parse(localStorage.getItem(CLAVE) || '{}');
+      x = { ...base(), ...g };
+      if (carrito) x.carritos.casa = carrito; // datos guardados antes de tener prototipos
+      for (const k of ['nombre', 'tema']) if (k in x.ajustes) { (x.porProto.casa ??= {})[k] = x.ajustes[k]; delete x.ajustes[k]; }
+    } catch { /* sin almacenamiento: funciona en memoria */ }
+    d = listo(x);
+  }
+  cargar();
+  /* Si la app está abierta en otra pestaña, toma lo que se guardó allá sin cambiar de versión aquí */
+  addEventListener('storage', e => { if (e.key === CLAVE) { const p = d.proto; cargar(); d.proto = p; if (d.sesion && !cuenta()) entrar(d.sesion); } });
   const pedido = new URLSearchParams(location.search).get('p'); // enlace directo a un prototipo: ?p=cafe
   if (PROTOS.some(p => p.id === pedido)) { d.proto = pedido; history.replaceState(null, '', location.pathname + location.hash); }
 
@@ -20,10 +26,10 @@
   d.proto = proto().id; window.MENU = proto().menu;
 
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch { /* igual */ } };
-  const azar = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETRAS[x % 32]).join('');
-  const cent = n => Math.round(n * 100);
-
-  const cfg = (p = proto()) => ({ ...CONFIG, nombre: p.nombre, tema: p.tema, premios: p.premios, ...d.ajustes, ...d.porProto[p.id] });
+  let publico = {}; // lo que avisa el panel de cada restaurante: { abierto, agotados, nombre, tema }
+  const aviso = (p = proto()) => publico[p.id] || {};
+  const cfg = (p = proto()) => { const { nombre = p.nombre, tema = p.tema } = aviso(p); return { ...CONFIG, nombre, tema, premios: p.premios, ...d.ajustes, ...d.porProto[p.id] }; };
+  const agotado = id => (aviso().agotados || []).includes(id);
   const llave = () => (d.proto === 'casa' ? d.sesion : `${d.proto}/${d.sesion}`); // puntos aparte en cada restaurante
   const cuenta = () => (d.sesion && Object.hasOwn(d.cuentas, llave()) ? d.cuentas[llave()] : null);
 
@@ -87,25 +93,6 @@
      El envío no suma puntos: cuenta solo lo que se compra en comida. */
   const puntosPor = c => (c >= cent(cfg().compraMinima) ? Math.floor((c * cfg().puntosPorDolar) / 100) : 0);
 
-  /* Código del QR:  ID-MONTO-PEDIDO-CONTROL
-     El control rechaza códigos inventados o mal escritos. En una versión real
-     esto lo valida un servidor; aquí basta para la demostración. */
-  function control(t) {
-    let h = 2166136261;
-    for (const ch of 'mesa' + t) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-    return LETRAS[h % 32] + LETRAS[(h >>> 7) % 32] + LETRAS[(h >>> 14) % 32];
-  }
-  function crearCodigo(centavos, pedido = '') {
-    const t = [azar(5), centavos.toString(36).toUpperCase(), pedido || '0'].join('-');
-    return `${t}-${control(t)}`;
-  }
-  function leerCodigo(texto) {
-    const m = String(texto).toUpperCase().replace(/\s/g, '').match(/([2-9A-Z]{5})-([0-9A-Z]{1,6})-(0|[2-9A-Z]{4})-([2-9A-Z]{3})$/);
-    if (!m) return null;
-    const t = `${m[1]}-${m[2]}-${m[3]}`;
-    if (control(t) !== m[4]) return null;
-    return { codigo: `${t}-${m[4]}`, centavos: parseInt(m[2], 36), pedido: m[3] === '0' ? '' : m[3] };
-  }
   function reclamar(texto) {
     const c = cuenta(), q = leerCodigo(texto);
     if (!q) return { error: 'Este código no es de una compra en ' + cfg().nombre + '. Pide en caja que te lo muestren otra vez.' };
@@ -137,15 +124,37 @@
     return L.join('\n');
   }
   const enlace = texto => `https://wa.me/${String(cfg().whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`;
-  function crearPedido(codigo, cupones) {
+  /* Lo que recibe el panel. El precio no se manda: lo calcula el restaurante con su menú */
+  const datosPedido = (cod, cupones, canal) => ({
+    cod, canal, modo: d.entrega.modo, nombre: d.entrega.nombre.trim(), direccion: d.entrega.modo === 'domicilio' ? d.entrega.direccion.trim() : '',
+    lineas: d.carrito.map(({ id, n, extras, nota }) => ({ id, n, extras, nota })), cupones: cupones.map(c => ({ id: c.producto, codigo: c.codigo })),
+  });
+  function crearPedido(codigo, cupones, ref, canal, pendiente) {
     const p = {
-      codigo, fecha: Date.now(), centavos: subtotal(), total: subtotal() + envio(), pts: puntosPor(subtotal()), listo: false,
+      ref, canal, estado: 'abierto', modo: d.entrega.modo, cupones: cupones.map(c => c.codigo), pendiente, codigo, fecha: Date.now(), centavos: subtotal(), total: subtotal() + envio(), pts: puntosPor(subtotal()), listo: false,
       resumen: d.carrito.map(l => `${l.n} ${articulo(l.id).nombre}`).join(', '), texto: textoPedido(codigo, cupones),
     };
     cuenta().pedidos.unshift(p);
     cupones.forEach(c => { c.usado = true; });
     d.carrito = []; guardar();
     return p;
+  }
+
+  /* --- Seguimiento: lo que el restaurante va marcando en su panel --- */
+  const enCurso = () => (cuenta()?.pedidos || []).filter(p => p.ref && (p.estado === 'abierto' || p.estado === 'preparando') && Date.now() - p.fecha < 864e5);
+  function seguimiento(r) {
+    const cambios = [], antes = JSON.stringify(publico), c = cuenta();
+    publico = r.publico || {};
+    for (const s of r.sucesos || []) {
+      const p = c?.pedidos.find(x => x.ref === s.ref), a = s.data?.a;
+      if (!p || p.estado === a || p.estado === 'finalizado' || p.estado === 'cancelado' || !['preparando', 'finalizado', 'cancelado'].includes(a)) continue;
+      p.estado = a; p[a] = s.at; delete p.pendiente;
+      if (a === 'finalizado' && p.pts && !p.listo) { p.listo = true; p.sumados = true; mover(c, p.pts, `Pedido ${p.codigo}`, p.centavos); }
+      if (a === 'cancelado') { p.motivo = s.data.motivo || ''; c.cupones.forEach(x => { if (p.cupones?.includes(x.codigo)) x.usado = false; }); }
+      cambios.push(p);
+    }
+    if (cambios.length) guardar();
+    return { cambios, publico: antes !== JSON.stringify(publico) };
   }
 
   /* --- Premios --- */
@@ -158,11 +167,10 @@
     return cup;
   }
 
-  window.dinero = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   window.T = {
     get d() { return d; }, guardar, azar, cent, cfg, cuenta, entrar, salir, favorito, articulo, extrasDe, precioLinea, agregar, cantidad,
     subtotal, envio, unidades, puntosPor, crearCodigo, leerCodigo, reclamar, cuponesActivos, textoPedido, enlace, crearPedido, canjear,
-    proto, usar,
+    proto, usar, agotado, abierto: () => aviso().abierto !== false, datosPedido, enCurso, seguimiento,
     ajustar(x) { for (const k in x) (k === 'nombre' || k === 'tema' ? (d.porProto[d.proto] ??= {}) : d.ajustes)[k] = x[k]; guardar(); },
     reiniciar() { d = listo(base()); window.MENU = proto().menu; guardar(); },
   };

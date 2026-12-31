@@ -504,6 +504,22 @@ dialog::backdrop{background:rgb(20 8 10/.6)}
 [data-forma=brasa] .aviso{background:#3b2c10;color:#ffe3a3}
 [data-forma=brasa] .aviso .ic{color:var(--punto-tinta)}
 
+/* --- Conexión con el panel: agotados, cerrado y marcha del pedido --- */
+.prod.agotado .foto img{filter:grayscale(1);opacity:.55}
+.aviso.cerrado{margin:16px 18px 0}
+.sub.con-pie{padding-bottom:230px}
+.pie .error{margin:0;text-align:center}
+.linea-ped small.error{color:var(--rojo-error)}
+.marcha{margin:0;padding:0;list-style:none}
+.marcha i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--borde);color:transparent;flex:none}
+.marcha i .ic{width:16px;height:16px;stroke-width:3.5}
+.marcha li{color:var(--suave)}
+.marcha .hecho,.marcha .ahora{color:var(--tinta);font-weight:700}
+.marcha .hecho i{background:var(--ok);border-color:var(--ok);color:var(--fondo)}
+.marcha .ahora i{border-color:var(--acento);border-width:8px}
+.marcha .ahora i .ic{display:none}
+.ver i .ic{width:20px;height:20px}
+
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
 ::view-transition-group(plato){animation-duration:.38s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}

@@ -21,4 +21,9 @@ window.CONFIG = {
   ],
 
   costoDomicilio: 2.5,
+
+  // Conexión con el panel del restaurante en otros aparatos (ver "Conectar varios aparatos" en README.md).
+  // Vacío = la app y el panel se comunican solo dentro del mismo navegador.
+  // Son datos públicos de Supabase: la dirección del proyecto y su clave "publishable". Nunca pongas aquí la clave "secret".
+  nube: { url: '', clave: '' },
 };

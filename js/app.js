@@ -2,7 +2,7 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('.app'), vista = $('.vista'), toast = $('.toast'), hoja = $('#hoja'), logro = $('#logro');
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const { esc } = Comun;
   const img = (id, alt = '', extra = 'loading="lazy"') => `<img src="img/${id}.webp" alt="${esc(alt)}" ${extra}>`;
   const precio = n => dinero(T.cent(n));
   const corto = c => dinero(c).replace('.00', '');
@@ -12,17 +12,18 @@
   const miles = n => n.toLocaleString('en-US');
 
   /* Estado que solo vive mientras la app está abierta */
-  const ui = { cat: 'todo', busca: '', cant: 1, extras: [], nota: '', caja: { tipo: 'local', total: '', pedido: '', codigo: '' }, codigoPedido: T.azar(4), sinCupon: [], scroll: {} };
+  const ui = { cat: 'todo', busca: '', cant: 1, extras: [], nota: '', caja: { tipo: 'local', total: '', pedido: '', codigo: '' }, codigoPedido: T.azar(4), refPedido: T.azar(24), sinCupon: [], scroll: {} };
 
   /* ---------- Piezas ---------- */
   const botonFav = id => {
     const si = T.cuenta().favoritos.includes(id);
     return `<button class="redondo fav" data-a="fav" data-id="${id}" aria-pressed="${si}" aria-label="Guardar ${esc(T.articulo(id).nombre)} en favoritos">${icono('corazon')}</button>`;
   };
-  const tarjeta = (p, estrella) => `<li class="prod ${estrella ? 'estrella en-marca' : ''}">
+  const tarjeta = (p, estrella) => `<li class="prod ${estrella ? 'estrella en-marca' : ''} ${T.agotado(p.id) ? 'agotado' : ''}">
     <a href="#producto-${p.id}"><span class="foto">${img(p.id, '', estrella ? '' : 'loading="lazy"')}</span><h3>${p.nombre}</h3><p>${p.desc}</p></a>
-    <span class="precio num">${precio(p.precio)}</span>${botonFav(p.id)}
-    <button class="mas" data-a="sumar" data-id="${p.id}" aria-label="Agregar ${esc(p.nombre)} al pedido">${icono('mas')}</button></li>`;
+    <span class="precio num">${T.agotado(p.id) ? 'Agotado' : precio(p.precio)}</span>${botonFav(p.id)}
+    ${T.agotado(p.id) ? '' : `<button class="mas" data-a="sumar" data-id="${p.id}" aria-label="Agregar ${esc(p.nombre)} al pedido">${icono('mas')}</button>`}</li>`;
+  const cerrado = () => (T.abierto() ? '' : `<p class="aviso cerrado">${icono('reloj')}<span>Ahora estamos cerrados. Puedes ver el menú y pedir cuando abramos.</span></p>`);
   const titulo = (t, cat) => `<div class="titulo"><h2>${t}</h2>${cat ? `<button class="enlace" data-a="cat" data-cat="${cat}" aria-label="Ver todo: ${t}">Ver todo</button>` : ''}</div>`;
   const tope = (t, a = 'productos') => `<header class="tope"><button class="redondo" data-a="atras" data-a-donde="${a}" aria-label="Volver">${icono('atras')}</button><h1 tabindex="-1">${t}</h1></header>`;
   const pasos = (n, a, k = '') => `<div class="pasos"><button data-a="${a}" data-k="${esc(k)}" data-dif="-1" aria-label="Quitar uno">${icono(a === 'linea' && n === 1 ? 'basura' : 'menos')}</button><span class="num">${n}</span><button data-a="${a}" data-k="${esc(k)}" data-dif="1" aria-label="Agregar uno">${icono('mas')}</button></div>`;
@@ -42,7 +43,7 @@
         <input id="correo" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="nombre@correo.com" aria-describedby="e-correo">
         <small class="error" id="e-correo" role="alert"></small></label>
       <button class="boton ancho">Continuar</button>
-      <a class="enlace" href="#caja">Soy el restaurante: abrir la caja</a>
+      <a class="enlace" href="panel.html" target="_blank">Soy el restaurante: abrir el panel</a>
     </form></div>`;
 
   /* La portada usa siempre las mismas piezas; cada diseño las ordena a su manera */
@@ -61,7 +62,7 @@
       cafe: () => cab(fila + h1, '') + busca + chips,
       brasa: () => cab(fila + h1) + busca + chips,
     };
-    return `${orden[p.forma]()}<div id="lista">${lista()}</div>`;
+    return `${orden[p.forma]()}${cerrado()}<div id="lista">${lista()}</div>`;
   };
 
   const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -86,7 +87,7 @@
     <div class="combos">${MENU.combos.map(c => `<article class="combo"><a href="#producto-${c.id}">${fotosCombo(c)}
       <div class="combo-txt"><h2>${c.nombre}</h2><p>${c.para}: ${contenido(c)}.</p></div></a>
       <div class="combo-pie num"><div><b>${precio(c.precio)}</b><s><span class="oculto">Por separado </span>${precio(c.aparte)}</s><small>Ahorras ${precio(c.aparte - c.precio)}</small></div>
-      <button class="boton chico" data-a="sumar" data-id="${c.id}" aria-label="Agregar ${c.nombre} al pedido">Agregar</button></div></article>`).join('')}</div>`;
+      <button class="boton chico" data-a="sumar" data-id="${c.id}" aria-label="Agregar ${c.nombre} al pedido" ${T.agotado(c.id) ? 'disabled' : ''}>${T.agotado(c.id) ? 'Agotado' : 'Agregar'}</button></div></article>`).join('')}</div>`;
 
   const unitario = p => T.cent(p.precio) + T.extrasDe(p).filter(e => ui.extras.includes(e[0])).reduce((s, e) => s + T.cent(e[1]), 0);
   V.producto = id => {
@@ -100,16 +101,16 @@
       ${ex.length ? `<span class="leyenda">¿Le agregamos algo?</span><div class="lista">${ex.map(([n, $$]) => `<label class="extra"><input type="checkbox" data-extra="${n}" ${ui.extras.includes(n) ? 'checked' : ''}><i>${icono('listo')}</i><span class="crece">${n}</span><span class="num">${$$ ? '+' + precio($$) : 'Sin costo'}</span></label>`).join('')}</div>` : ''}
       <label class="campo"><span class="leyenda">Nota para la cocina</span><textarea id="nota" maxlength="120" placeholder="Por ejemplo: sin cebolla">${esc(ui.nota)}</textarea></label></div>`;
   };
-  const pieProducto = id => `<div class="pie">${pasos(ui.cant, 'cant')}<button class="boton" data-a="agregar" data-id="${id}"><span>Agregar</span><span class="num">${dinero(unitario(T.articulo(id)) * ui.cant)}</span></button></div>`;
+  const pieProducto = id => T.agotado(id) ? '<div class="pie"><button class="boton solo" disabled>Agotado por ahora</button></div>' : `<div class="pie">${pasos(ui.cant, 'cant')}<button class="boton" data-a="agregar" data-id="${id}"><span>Agregar</span><span class="num">${dinero(unitario(T.articulo(id)) * ui.cant)}</span></button></div>`;
 
   /* ---------- Carrito y WhatsApp ---------- */
   const cuponesPedido = () => T.cuponesActivos().filter(c => !ui.sinCupon.includes(c.codigo));
   V.carrito = () => {
     const { carrito, entrega: e } = T.d;
-    if (!carrito.length) return tope('Tu pedido') + `<div class="vacio">${img(T.proto().hero)}<h2>Todavía no hay nada aquí</h2><p>Agrega platos del menú y mándalos por WhatsApp.</p><a class="boton" href="#productos">Ver el menú</a></div>`;
+    if (!carrito.length) return tope('Tu pedido') + `<div class="vacio">${img(T.proto().hero)}<h2>Todavía no hay nada aquí</h2><p>Agrega platos del menú y envía tu pedido.</p><a class="boton" href="#productos">Ver el menú</a></div>`;
     const sub = T.subtotal(), pts = T.puntosPor(sub), cup = T.cuponesActivos();
     return tope('Tu pedido') + `<div class="sub con-pie">
-      <ul class="lista">${carrito.map(l => { const p = T.articulo(l.id); return `<li class="linea-ped">${img(p.items ? p.items[0][0] : p.id)}<div class="crece"><strong>${p.nombre}</strong>${[...l.extras, l.nota].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}<b class="num">${dinero(T.precioLinea(l))}</b></div>${pasos(l.n, 'linea', l.k)}</li>`; }).join('')}</ul>
+      <ul class="lista">${carrito.map(l => { const p = T.articulo(l.id); return `<li class="linea-ped">${img(p.items ? p.items[0][0] : p.id)}<div class="crece"><strong>${p.nombre}</strong>${[...l.extras, l.nota].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}${T.agotado(l.id) ? '<small class="error">Se agotó. Quítalo para poder pedir.</small>' : ''}<b class="num">${dinero(T.precioLinea(l))}</b></div>${pasos(l.n, 'linea', l.k)}</li>`; }).join('')}</ul>
       <p class="aviso">${icono('estrella')}<span>${pts ? `Este pedido suma <b>${miles(pts)} puntos</b>.` : `Te faltan <b>${dinero(minimo() - sub)}</b> para que este pedido sume puntos.`}</span></p>
       ${cup.length ? `<section class="bloque"><h2>Tus cupones</h2><div class="lista">${cup.map(c => `<label class="extra"><input type="checkbox" data-cupon="${c.codigo}" ${ui.sinCupon.includes(c.codigo) ? '' : 'checked'}><i>${icono('listo')}</i>${img(c.producto)}<span class="crece">${T.articulo(c.producto).nombre} gratis</span></label>`).join('')}</div></section>` : ''}
       <section class="bloque"><h2>¿Cómo lo quieres?</h2>
@@ -119,18 +120,24 @@
       <div class="cuentas num"><div><span>Comida</span><span>${dinero(sub)}</span></div>${T.envio() ? `<div><span>Envío</span><span>${dinero(T.envio())}</span></div>` : ''}<div class="total"><span>Total</span><span>${dinero(sub + T.envio())}</span></div></div></div>`;
   };
   const enlacePedido = () => T.enlace(T.textoPedido(ui.codigoPedido, cuponesPedido()));
-  const pieCarrito = () => T.d.carrito.length ? `<div class="pie col"><a class="boton" id="wa" target="_blank" rel="noopener" href="${esc(enlacePedido())}">${icono('whatsapp')}Pedir por WhatsApp</a><small>Se abre WhatsApp con tu pedido ya escrito.</small></div>` : '';
+  const pieCarrito = () => T.d.carrito.length ? `<div class="pie col"><p class="error" id="e-enviar" role="alert"></p><button class="boton" data-a="enviar">Enviar pedido al restaurante</button><a class="boton tinte" id="wa" target="_blank" rel="noopener" href="${esc(enlacePedido())}">${icono('whatsapp')}Pedir por WhatsApp</a></div>` : '';
 
+  const FIN = { recoger: 'Listo para recoger', domicilio: 'Va en camino' };
+  const estadoPed = p => ({ abierto: 'Recibido', preparando: 'En preparación', finalizado: FIN[p.modo], cancelado: 'Cancelado' })[p.estado];
+  const horaDe = t => new Date(t).toLocaleTimeString('es-PA', { hour: 'numeric', minute: '2-digit' });
   V.pedido = cod => {
     const p = T.cuenta().pedidos.find(x => x.codigo.toLowerCase() === cod.toLowerCase()); if (!p) return V.cuenta();
+    const i = ['abierto', 'preparando', 'finalizado'].indexOf(p.estado), wa = p.canal !== 'app';
+    const puntos = p.estado === 'cancelado' ? 'Este pedido no suma puntos' : p.pts ? `<strong>${p.listo ? 'Sumaste' : 'Vas a sumar'} ${miles(p.pts)} puntos</strong>` : `Pedido menor a ${corto(minimo())}: no suma puntos`;
     return tope(`Pedido ${p.codigo}`, 'cuenta') + `<div class="sub">
-      <div class="cobro"><h2 class="num">${dinero(p.total)}</h2><p>${esc(p.resumen)}</p>${p.pts ? `<strong>${p.listo ? 'Sumaste' : 'Vas a sumar'} ${miles(p.pts)} puntos</strong>` : `Pedido menor a ${corto(minimo())}: no suma puntos`}</div>
-      ${p.listo ? '' : `<section class="bloque"><h2>Qué sigue</h2><ul class="lista">
-        <li>${icono('whatsapp')}<span class="crece">Toca <b>Enviar</b> en WhatsApp para que el restaurante reciba tu pedido.</span></li>
-        ${p.pts ? `<li>${icono('qr')}<span class="crece">Tu pedido llega con un QR. Escanéalo y sumas tus puntos.</span></li>` : ''}</ul></section>
-      <div class="bloque">${p.pts ? `<a class="boton ancho" href="#escanear">${icono('qr')}Escanear el QR</a>` : ''}
-        <a class="boton ancho tinte" style="margin-top:10px" target="_blank" rel="noopener" href="${esc(T.enlace(p.texto))}">Abrir WhatsApp otra vez</a></div>`}
-      <a class="enlace" style="margin-top:12px" href="#productos">Volver al menú</a></div>`;
+      <div class="cobro"><h2 class="num">${dinero(p.total)}</h2><p>${esc(p.resumen)}</p>${puntos}</div>
+      ${p.estado === 'cancelado' ? `<p class="aviso">${icono('cerrar')}<span>El restaurante canceló este pedido${p.motivo ? `: ${esc(p.motivo)}` : ''}.</span></p>` : i >= 0 ? `<section class="bloque"><h2>Tu pedido</h2><ol class="lista marcha">${[['Recibido', p.fecha], ['En preparación', p.preparando], [FIN[p.modo], p.finalizado]].map(([t, h], k) => `<li class="${k < i || i === 2 ? 'hecho' : k === i ? 'ahora' : ''}" ${k === i ? 'aria-current="step"' : ''}><i>${icono('listo')}</i><span class="crece">${t}</span>${k <= i && h ? `<small class="num">${horaDe(h)}</small>` : ''}</li>`).join('')}</ol>
+        ${p.pts && !p.listo ? '<p class="nota" style="margin-top:10px">Los puntos se suman solos cuando el restaurante termine tu pedido.</p>' : ''}
+        ${p.pendiente ? '<p class="nota" style="margin-top:10px">Todavía no llega al panel del restaurante. Lo seguimos intentando.</p>' : Red.App.modo === 'navegador' ? '<p class="nota" style="margin-top:10px">Demostración: el pedido llega al panel abierto en este mismo navegador.</p>' : ''}</section>` : ''}
+      ${p.listo || p.estado === 'finalizado' || p.estado === 'cancelado' || !wa ? '' : `<section class="bloque"><h2>Por WhatsApp</h2><ul class="lista">
+        <li>${icono('whatsapp')}<span class="crece">Toca <b>Enviar</b> en WhatsApp para que el restaurante reciba tu mensaje.</span></li></ul></section>`}
+      <div class="bloque">${p.listo || p.estado === 'finalizado' || p.estado === 'cancelado' ? '' : `<a class="boton ancho tinte" target="_blank" rel="noopener" href="${esc(T.enlace(p.texto))}">${icono('whatsapp')}${wa ? 'Abrir WhatsApp otra vez' : 'Escribir por WhatsApp'}</a>`}
+      <a class="enlace" style="margin-top:12px" href="#productos">Volver al menú</a></div></div>`;
   };
 
   /* ---------- Cuenta ---------- */
@@ -140,19 +147,21 @@
       <strong>${esc(c.nombre)}</strong><small>${si ? 'Lo estás viendo' : p.tipo}</small></button></li>`; }).join('')}</ul></section>`;
   V.cuenta = () => {
     const c = T.cuenta(), premios = [...T.cfg().premios].sort((a, b) => a.puntos - b.puntos);
-    const meta = premios.find(p => p.puntos > c.puntos), pend = c.pedidos.filter(p => !p.listo && p.pts), cup = T.cuponesActivos();
+    const meta = premios.find(p => p.puntos > c.puntos), curso = T.enCurso(), pend = c.pedidos.filter(p => !p.listo && p.pts && p.estado !== 'cancelado' && !curso.includes(p)), cup = T.cuponesActivos();
     const favs = c.favoritos.map(T.articulo).filter(Boolean);
     return `<header class="cab baja en-marca"><div class="cab-fila"><h1 tabindex="-1" style="margin:0;flex:1;font-size:25px">Mi cuenta</h1></div>
         <p style="margin-top:4px;overflow-wrap:anywhere">${esc(c.correo)}</p>
         <div class="saldo"><div><b class="num">${miles(c.puntos)}</b><span>puntos</span></div><a class="boton claro chico" href="#escanear">${icono('qr')}Escanear QR</a></div>
         ${meta ? `<div class="barra"><i style="width:${Math.max(3, Math.round(c.puntos / meta.puntos * 100))}%"></i></div><p class="meta">Te faltan ${miles(meta.puntos - c.puntos)} puntos para: ${T.articulo(meta.producto).nombre} gratis</p>` : '<p class="meta">Ya te alcanza para cualquier premio.</p>'}</header>
       ${selector()}
+      ${curso.length ? `<section class="bloque cuerpo"><h2>Pedidos en curso</h2><ul class="lista">${curso.map(p => `<li><a href="#pedido-${p.codigo}" class="crece"><strong>Pedido ${p.codigo}</strong><small>${estadoPed(p)}</small></a>${icono('sigue')}</li>`).join('')}</ul></section>` : ''}
       ${pend.length ? `<section class="bloque cuerpo"><h2>Puntos por sumar</h2><ul class="lista">${pend.map(p => `<li><a href="#pedido-${p.codigo}" class="crece"><strong>Pedido ${p.codigo}</strong><small>Escanea el QR que llega con tu pedido</small></a><b class="num">+${miles(p.pts)}</b></li>`).join('')}</ul></section>` : ''}
       ${cup.length ? `<section class="bloque cuerpo"><h2>Tus cupones</h2><div class="lista">${cup.map(x => `<button data-a="cupon" data-c="${x.codigo}">${img(x.producto)}<span class="crece"><strong>${T.articulo(x.producto).nombre} gratis</strong><small>Muéstralo en caja o úsalo en tu próximo pedido</small></span>${icono('sigue')}</button>`).join('')}</div></section>` : ''}
       ${titulo('Cambia tus puntos')}<ul class="fila">${premios.map(p => { const a = T.articulo(p.producto), si = c.puntos >= p.puntos; return `<li class="premio">${img(a.id)}<h3>${a.nombre}</h3><span class="num">${miles(p.puntos)} puntos</span><button class="boton chico" data-a="canjear" data-id="${a.id}" ${si ? '' : 'disabled'} aria-label="Canjear ${a.nombre}">${si ? 'Canjear' : `Faltan ${miles(p.puntos - c.puntos)}`}</button></li>`; }).join('')}</ul>
       <section class="bloque cuerpo" style="margin-top:12px"><h2>Movimientos</h2>${c.historial.length ? `<ul class="lista hist">${c.historial.slice(0, 8).map(h => `<li><span class="crece">${esc(h.detalle)}<small class="num">${fecha(h.fecha)}${h.monto ? `, ${dinero(h.monto)}` : ''}</small></span><b class="${h.pts > 0 ? 'gano' : ''}">${h.pts > 0 ? '+' : '−'}${miles(Math.abs(h.pts))}</b></li>`).join('')}</ul>` : `<p class="nota">Aquí verás los puntos que sumas y los que cambias.</p>`}</section>
       ${favs.length ? titulo('Tus favoritos').replace('class="titulo"', 'class="titulo" style="margin-top:28px"') + `<ul class="fila">${favs.map(p => p.items ? `<li class="premio">${img(p.items[0][0])}<h3>${p.nombre}</h3><span class="num">${precio(p.precio)}</span><a class="boton chico" href="#producto-${p.id}">Ver combo</a></li>` : tarjeta(p)).join('')}</ul>` : ''}
       <section class="bloque cuerpo"><h2>Para el restaurante</h2><div class="lista">
+        <a href="panel.html?p=${T.proto().id}" target="_blank">${icono('pedidos')}<span class="crece">Panel: pedidos, facturas e inventario</span>${icono('sigue')}</a>
         <a href="#caja">${icono('tienda')}<span class="crece">Caja: crear QR de puntos</span>${icono('sigue')}</a>
         <a href="#demo">${icono('ajustes')}<span class="crece">Personalizar la demo</span>${icono('sigue')}</a></div></section>
       <div class="cuerpo" style="margin-top:14px"><button class="enlace" data-a="salir">${icono('salir')}Cerrar sesión</button></div>`;
@@ -219,7 +228,7 @@
 
   /* ---------- Caja del restaurante ---------- */
   V.caja = () => {
-    const c = ui.caja, pend = (T.cuenta()?.pedidos || []).filter(p => !p.listo && p.pts);
+    const c = ui.caja, pend = (T.cuenta()?.pedidos || []).filter(p => !p.listo && p.pts && p.estado !== 'cancelado');
     if (c.codigo) {
       const q = T.leerCodigo(c.codigo), pts = T.puntosPor(q.centavos);
       return tope('QR para el cliente', 'caja').replace('data-a="atras"', 'data-a="otro-cobro"') + `<div class="sub"><div class="cobro"><h2 class="num">${dinero(q.centavos)}</h2><p>${q.pedido ? `Pedido ${q.pedido}, ` : ''}suma ${miles(pts)} puntos</p>
@@ -259,9 +268,9 @@
   }
   function pie(v, id) {
     const conPie = v === 'producto' ? pieProducto(id) : v === 'carrito' ? pieCarrito() : '';
-    const n = T.unidades(), nav = TABS.includes(v);
-    app.classList.toggle('sin-nav', !nav); app.classList.toggle('con-carrito', nav && n > 0);
-    $('#pie').innerHTML = conPie || (nav ? `${n ? `<a class="ver" href="#carrito"><i class="num">${n}</i><span>Ver pedido</span><span class="num" style="flex:none">${dinero(T.subtotal())}</span></a>` : ''}
+    const n = T.unidades(), nav = TABS.includes(v), curso = nav && !n && T.enCurso()[0];
+    app.classList.toggle('sin-nav', !nav); app.classList.toggle('con-carrito', nav && (n > 0 || !!curso));
+    $('#pie').innerHTML = conPie || (nav ? `${n ? `<a class="ver" href="#carrito"><i class="num">${n}</i><span>Ver pedido</span><span class="num" style="flex:none">${dinero(T.subtotal())}</span></a>` : curso ? `<a class="ver" href="#pedido-${curso.codigo}"><i>${icono('reloj')}</i><span>Pedido ${curso.codigo}</span><span style="flex:none">${estadoPed(curso)}</span></a>` : ''}
       <nav class="nav" aria-label="Secciones">${[['productos', 'Productos'], ['promociones', 'Promociones'], ['cuenta', 'Cuenta']].map(([k, t]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ''}>${icono(k)}${t}</a>`).join('')}</nav>` : '');
   }
   function marca() {
@@ -315,7 +324,7 @@
   const A = {
     atras: b => (pila.length > 1 ? history.back() : ir(b.dataset.aDonde)),
     fav: b => { const si = T.favorito(b.dataset.id); document.querySelectorAll(`.fav[data-id="${b.dataset.id}"]`).forEach(x => x.setAttribute('aria-pressed', si)); avisar(si ? 'Guardado en tus favoritos' : 'Quitado de tus favoritos'); },
-    sumar: b => { T.agregar(b.dataset.id); pie(...ruta()); avisar(`${T.articulo(b.dataset.id).nombre}: agregado a tu pedido`); },
+    sumar: b => { if (T.agotado(b.dataset.id)) return repintar(); T.agregar(b.dataset.id); pie(...ruta()); avisar(`${T.articulo(b.dataset.id).nombre}: agregado a tu pedido`); },
     cat: b => {
       ui.cat = b.dataset.cat; ui.busca = ''; $('#busca').value = '';
       document.querySelectorAll('.chips button').forEach(x => { const si = x.dataset.cat === ui.cat; x.setAttribute('aria-pressed', si); if (si) $('.chips').scrollTo({ left: x.offsetLeft - 60, behavior: quieto ? 'auto' : 'smooth' }); });
@@ -325,6 +334,7 @@
     limpiar: () => { ui.busca = ''; ui.cat = 'todo'; repintar(); $('#busca').focus({ preventScroll: true }); },
     cant: b => { ui.cant = Math.min(20, Math.max(1, ui.cant + +b.dataset.dif)); const d = b.dataset.dif; pie(...ruta()); $(`#pie [data-dif="${d}"]`).focus(); },
     agregar: b => { const n = ui.cant, p = T.articulo(b.dataset.id); T.agregar(p.id, n, [...ui.extras], ui.nota); avisar(`${p.nombre}: agregado a tu pedido`); A.atras({ dataset: { aDonde: p.items ? 'promociones' : 'productos' } }); },
+    enviar: b => enviarDirecto(b),
     linea: b => { T.cantidad(b.dataset.k, +b.dataset.dif); repintar(); },
     entrega: b => { T.d.entrega.modo = b.dataset.m; T.guardar(); repintar(); },
     canjear: b => {
@@ -346,7 +356,7 @@
     'usar-aqui': () => { const r = T.reclamar(ui.caja.codigo); r.error ? avisar(r.error) : celebrar(r); },
     proto: b => {
       if (b.dataset.id === T.proto().id) return ir('productos');
-      T.usar(b.dataset.id); Object.assign(ui, { cat: 'todo', busca: '', scroll: {}, sinCupon: [], codigoPedido: T.azar(4) }); pila = [];
+      T.usar(b.dataset.id); Object.assign(ui, { cat: 'todo', busca: '', scroll: {}, sinCupon: [], codigoPedido: T.azar(4), refPedido: T.azar(24) }); pila = [];
       marca(); actual = ''; ir('productos'); avisar(`Ahora ves ${T.cfg().nombre}`);
     },
     tema: b => { T.ajustar({ tema: b.dataset.t }); marca(); repintar(); },
@@ -354,18 +364,55 @@
     'reiniciar-si': () => { cerrarHoja(); T.reiniciar(); marca(); A.salir(); },
   };
 
-  /* Un pedido solo se crea si los datos están completos; si no, WhatsApp no se abre */
-  function enviarPedido(ev) {
+  /* Un pedido solo sale si los datos están completos, el restaurante está abierto y hay todo lo que pide */
+  function revisar() {
     const e = T.d.entrega, malDir = e.modo === 'domicilio' && e.direccion.trim().length < 6, malNom = !e.nombre.trim();
     const poner = (campo, err, t) => { const c = $(campo); if (!c) return; $(err).textContent = t; t ? c.setAttribute('aria-invalid', 'true') : c.removeAttribute('aria-invalid'); };
     poner('#direccion', '#e-dir', malDir ? 'Escribe la dirección para llevarte el pedido.' : '');
     poner('#nombre', '#e-nom', malNom ? 'Escribe un nombre para identificar tu pedido.' : '');
-    if (malDir || malNom) { ev.preventDefault(); $(malDir ? '#direccion' : '#nombre').focus(); return; }
-    const cupones = cuponesPedido(), cod = ui.codigoPedido;
-    setTimeout(() => { // el enlace ya se abrió con el texto listo
-      T.crearPedido(cod, cupones); ui.codigoPedido = T.azar(4); ui.sinCupon = [];
-      pila.pop(); history.replaceState(null, '', '#pedido-' + cod); mostrar();
-    }, 60);
+    const no = !T.abierto() ? 'El restaurante está cerrado ahora. Tu pedido queda guardado aquí.' : T.d.carrito.some(l => T.agotado(l.id)) ? 'Quita los platos agotados para poder pedir.' : '';
+    $('#e-enviar').textContent = no;
+    if (malDir || malNom) $(malDir ? '#direccion' : '#nombre').focus();
+    return !(malDir || malNom || no);
+  }
+  function pedidoListo(canal, cupones, pendiente) {
+    const cod = ui.codigoPedido; T.crearPedido(cod, cupones, ui.refPedido, canal, pendiente);
+    Object.assign(ui, { codigoPedido: T.azar(4), refPedido: T.azar(24), sinCupon: [] });
+    pila.pop(); history.replaceState(null, '', '#pedido-' + cod); mostrar();
+  }
+  let enviando = false;
+  async function enviarDirecto(b) {
+    if (enviando || !revisar()) return;
+    enviando = true; b.disabled = true; b.textContent = 'Enviando...';
+    const cupones = cuponesPedido(), datos = T.datosPedido(ui.codigoPedido, cupones, 'app'), proto = T.proto().id;
+    try { await Red.App.pedir(proto, ui.refPedido, datos); pedidoListo('app', cupones); avisar('Pedido enviado al restaurante'); }
+    catch (e) { pie(...ruta()); const x = $('#e-enviar'); if (x) x.textContent = e.rechazo ? e.message : 'No se pudo enviar. Revisa tu internet e intenta otra vez.'; }
+    enviando = false;
+  }
+  function enviarPedido(ev) {
+    if (enviando || !revisar()) return ev.preventDefault();
+    const cupones = cuponesPedido(), datos = T.datosPedido(ui.codigoPedido, cupones, 'whatsapp');
+    setTimeout(() => { pedidoListo('whatsapp', cupones, datos); seguir(); }, 60); // el enlace ya se abrió con el texto listo
+  }
+
+  /* Pregunta al restaurante cómo van los pedidos y qué se agotó */
+  let siguiendo = false, vueltas = 0;
+  async function seguir() {
+    if (siguiendo) return; siguiendo = true;
+    try {
+      const proto = T.proto().id, curso = T.enCurso();
+      for (const p of curso.filter(x => x.pendiente)) { await Red.App.pedir(proto, p.ref, p.pendiente); delete p.pendiente; T.guardar(); }
+      const r = await Red.App.seguir(curso.map(p => p.ref).slice(0, 20));
+      if (proto === T.proto().id) {
+        const { cambios, publico } = T.seguimiento(r), p = cambios.at(-1);
+        if (publico) marca();
+        if ((cambios.length || publico) && T.cuenta()) {
+          const f = document.activeElement; f?.matches?.('input,textarea') && vista.contains(f) ? pie(...ruta()) : hoja.open || ruta()[0] === 'escanear' ? 0 : repintar();
+        }
+        if (p) avisar(p.estado === 'cancelado' ? `El restaurante canceló tu pedido ${p.codigo}` : p.sumados ? `Pedido ${p.codigo}: ${estadoPed(p).toLowerCase()}. Sumaste ${miles(p.pts)} puntos` : `Pedido ${p.codigo}: ${estadoPed(p).toLowerCase()}`);
+      }
+    } catch { /* sin internet: se intenta en la próxima vuelta */ }
+    siguiendo = false;
   }
 
   document.addEventListener('click', ev => {
@@ -429,6 +476,14 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && flujo) { apagar(); apagada('Cámara en pausa', 'Tócala para seguir escaneando.', 'Seguir escaneando'); } });
   addEventListener('hashchange', mostrar);
 
-  marca(); mostrar();
+  marca(); mostrar(); seguir();
+  Red.alCambiar(seguir);
+  addEventListener('storage', e => { // se usó la app en otra pestaña
+    if (e.key !== 'demo-restaurante-1' || hoja.open || logro.open) return;
+    marca(); const [v, id] = ruta();
+    if (v + id !== actual) mostrar(); else if (v !== 'escanear' && v !== 'entrar' && !document.activeElement?.matches?.('input,textarea')) repintar();
+  });
+  setInterval(() => { if (!document.hidden && (T.enCurso().length || ++vueltas % 6 === 0)) seguir(); }, 3500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) seguir(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

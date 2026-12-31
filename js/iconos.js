@@ -32,6 +32,18 @@
     hoja: '<path d="M4 20c0-10 6-16 17-16 0 11-6 16-13 16-2 0-4-1-4-3 3-5 6-7 10-9"/>',
     vaso: '<path d="M6 8h12l-1.500 12a1.500 1.500 0 0 1-1.500 1h-6a1.500 1.500 0 0 1-1.500-1ZM12 8l1.500-6H17"/>',
     correo: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+    pedidos: '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/>',
+    inventario: '<path d="M21 8 12 3 3 8v8l9 5 9-5ZM3 8l9 5 9-5M12 13v8"/>',
+    receta: '<path d="M6 3h12a1 1 0 0 1 1 1v17H7a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1ZM5 19a2 2 0 0 1 2-2h12M9 8h6M9 12h4"/>',
+    factura: '<path d="M5 3v18l2.500-1.500L10 21l2-1.500 2 1.500 2.500-1.500L19 21V3l-2.500 1.500L14 3l-2 1.500L10 3 7.500 4.500ZM9 9h6M9 13h6"/>',
+    sonido: '<path d="M11 5 6 9H3v6h3l5 4ZM15.500 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12"/>',
+    mudo: '<path d="M11 5 6 9H3v6h3l5 4ZM22 9l-6 6M16 9l6 6"/>',
+    imprimir: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
+    telefono: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+    mesa: '<path d="M3 9h18M5 9l-1 11M19 9l1 11M7 9V5h10v4"/>',
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16ZM13 7l4 4"/>',
+    alerta: '<path d="M12 3 2 20h20ZM12 10v4M12 17v.010"/>',
+    reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   };
   window.icono = (n, c = '') =>
     `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
